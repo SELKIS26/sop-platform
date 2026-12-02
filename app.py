@@ -2802,7 +2802,7 @@ if modulo_activo == t["tab1"]:
                     hide_index=True
                 )
 
-        with st.expander(tr(
+with st.expander(tr(
             "📋 Historial de Cambios de Consenso, Snapshots & Evaluador Post-Mortem FVA",
             "📋 Consensus Change History, Snapshots & Post-Mortem FVA Evaluator"
         ), expanded=False):
@@ -2831,15 +2831,14 @@ if modulo_activo == t["tab1"]:
                 if "Delta_Pct_FVA" in df_display.columns:
                     df_display["Delta_Pct_FVA"] = df_display["Delta_Pct_FVA"].apply(lambda x: f"{x:+.1f}%" if pd.notnull(x) else "")
 
-# 2. Renderizar tabla limpia
-            st.dataframe(
-                df_display,
-                use_container_width=True,
-                hide_index=True
-)
+                # 2. Renderizar tabla limpia
+                st.dataframe(
+                    df_display,
+                    use_container_width=True,
+                    hide_index=True
+                )
 
-# 3. Botón de descarga intacto
-
+                # 3. Botón de descarga intacto
                 csv_fva = df_fva_view.iloc[::-1].to_csv(index=False).encode("utf-8-sig")
                 st.download_button(
                     label=tr("📥 Descargar Auditoría FVA (.csv)", "📥 Download FVA Audit Log (.csv)"),
