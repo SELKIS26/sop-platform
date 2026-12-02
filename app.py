@@ -2839,13 +2839,14 @@ if modulo_activo == t["tab1"]:
 )
 
 # 3. Botón de descarga intacto
-            csv_fva = df_fva_view.iloc[::-1].to_csv(index=False).encode("utf-8-sig")
+
+                csv_fva = df_fva_view.iloc[::-1].to_csv(index=False).encode("utf-8-sig")
                 st.download_button(
                     label=tr("📥 Descargar Auditoría FVA (.csv)", "📥 Download FVA Audit Log (.csv)"),
                     data=csv_fva,
                     file_name=f"Audit_FVA_Consenso_{datetime.now().strftime('%Y%m%d')}.csv",
                     mime="text/csv"
-)
+                )
                 st.markdown("---")
                 st.markdown(f"#### {tr('🎯 Evaluación Post-Mortem de FVA (Foto Congelada vs. Venta Real Cerrada)', '🎯 Post-Mortem FVA Evaluation (Frozen Snapshot vs. Closed Actual Sales)')}")
 
