@@ -2826,10 +2826,11 @@ if modulo_activo == t["tab1"]:
                         "Consenso_Override": "{:,.0f} Kg",
                         "Delta_Kg": "{:+,.0f} Kg",
                         "Delta_Pct_FVA": "{:+.1f}%"
-                    }),
-                    use_container_width=True,
-                    hide_index=True
+                    }).hide(axis="index"), # <-- Añadimos el ocultamiento del índice aquí
+                    use_container_width=True
+                    # Eliminado el hide_index=True de aquí
                 )
+                
                 csv_fva = df_fva_view.iloc[::-1].to_csv(index=False).encode("utf-8-sig")
                 st.download_button(
                     label=tr("📥 Descargar Auditoría FVA (.csv)", "📥 Download FVA Audit Log (.csv)"),
