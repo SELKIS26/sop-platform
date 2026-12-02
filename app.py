@@ -2820,25 +2820,32 @@ if modulo_activo == t["tab1"]:
                 delta_sum_fva = pd.to_numeric(df_fva_view['Delta_Kg'], errors='coerce').fillna(0).sum()
                 fva_c3.metric(tr("Volumen Neto Añadido (FVA)", "Net Volume Added (FVA)"), f"{delta_sum_fva:+,.0f} Kg")
 
-                st.dataframe(
-                    df_fva_view.iloc[::-1].style.format({
-                        "Forecast_Estadistico": "{:,.0f} Kg",
-                        "Consenso_Override": "{:,.0f} Kg",
-                        "Delta_Kg": "{:+,.0f} Kg",
-                        "Delta_Pct_FVA": "{:+.1f}%"
-                    }).hide(axis="index"), # <-- Añadimos el ocultamiento del índice aquí
-                    use_container_width=True
-                    # Eliminado el hide_index=True de aquí
-                )
-                
-                csv_fva = df_fva_view.iloc[::-1].to_csv(index=False).encode("utf-8-sig")
-                st.download_button(
-                    label=tr("📥 Descargar Auditoría FVA (.csv)", "📥 Download FVA Audit Log (.csv)"),
-                    data=csv_fva,
-                    file_name=f"Audit_FVA_Consenso_{datetime.now().strftime('%Y%m%d')}.csv",
-                    mime="text/csv"
-                )
+                df_display = df_fva_view.iloc[::-1].copy()
 
+                if "Forecast_Estadistico" in df_display.columns:
+                    df_display["Forecast_Estadistico"] = df_display["Forecast_Estadistico"].apply(lambda x: f"{x:,.0f} Kg" if pd.notnull(x) else "")
+                if "Consenso_Override" in df_display.columns:
+                    df_display["Consenso_Override"] = df_display["Consenso_Override"].apply(lambda x: f"{x:,.0f} Kg" if pd.notnull(x) else "")
+                if "Delta_Kg" in df_display.columns:
+                    df_display["Delta_Kg"] = df_display["Delta_Kg"].apply(lambda x: f"{x:+,.0f} Kg" if pd.notnull(x) else "")
+                if "Delta_Pct_FVA" in df_display.columns:
+                    df_display["Delta_Pct_FVA"] = df_display["Delta_Pct_FVA"].apply(lambda x: f"{x:+.1f}%" if pd.notnull(x) else "")
+
+# 2. Renderizar tabla limpia
+            st.dataframe(
+                df_display,
+                use_container_width=True,
+                hide_index=True
+)
+
+# 3. Botón de descarga intacto
+            csv_fva = df_fva_view.iloc[::-1].to_csv(index=False).encode("utf-8-sig")
+            st.download_button(
+                label=tr("📥 Descargar Auditoría FVA (.csv)", "📥 Download FVA Audit Log (.csv)"),
+                data=csv_fva,
+                file_name=f"Audit_FVA_Consenso_{datetime.now().strftime('%Y%m%d')}.csv",
+                mime="text/csv"
+)
                 st.markdown("---")
                 st.markdown(f"#### {tr('🎯 Evaluación Post-Mortem de FVA (Foto Congelada vs. Venta Real Cerrada)', '🎯 Post-Mortem FVA Evaluation (Frozen Snapshot vs. Closed Actual Sales)')}")
 
