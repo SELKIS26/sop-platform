@@ -33,7 +33,7 @@ except ImportError:
 
 warnings.filterwarnings("ignore")
 
-st.set_page_config(page_title="S&OP Corporate Platform", layout="wide", initial_sidebar_state="auto")
+st.set_page_config(page_title="S&OP Corporate Platform",page_icon="logoorion.png", layout="wide", initial_sidebar_state="auto")
 
 # --- MODO KIOSK Y CSS CORPORATIVO RESPONSIVE ---
 st.markdown("""
