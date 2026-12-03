@@ -2618,7 +2618,7 @@ if modulo_activo == t["tab1"]:
         fig_demanda = go.Figure()
         
         # Histórico Real (Solo se muestra en Mensual para no distorsionar)
-        if agrupacion_temporal == "Mensual (Base)" and not df_grouped.empty:
+        if agrupacion_temporal == "Mensual (Base)" and not serie_real.empty:
             fig_demanda.add_trace(go.Scatter(
                 x=x_axis, y=serie_real, 
                 mode='lines+markers', name=tr('Histórico Real', 'Actual History'), 
