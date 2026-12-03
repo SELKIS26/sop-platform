@@ -2586,13 +2586,12 @@ if modulo_activo == t["tab1"]:
             horizontal=True
         )
 
-        # --- 2. LÓGICA DE AGRUPACIÓN SOBRE df_comparativo ---
+        # --- 2. LÓGICA DE AGRUPACIÓN (FORECAST + HISTÓRICO) ---
         import numpy as np
         import plotly.graph_objects as go
         
+        # A) Etiquetar el Forecast
         df_visual = df_comparativo.copy().reset_index()
-        
-        # Crear etiquetas temporales
         df_visual['Trimestre'] = df_visual['Date'].dt.to_period('Q').astype(str)
         df_visual['Semestre'] = np.where(
             df_visual['Date'].dt.quarter <= 2,
@@ -2600,29 +2599,63 @@ if modulo_activo == t["tab1"]:
             df_visual['Date'].dt.year.astype(str) + "-H2"
         )
 
-        # Agrupar matemáticamente según selección
+        # B) Etiquetar el Histórico Real
+        if not serie_real.empty:
+            df_hist = serie_real.reset_index()
+            df_hist.columns = ['Date', 'Volume']
+            df_hist['Trimestre'] = df_hist['Date'].dt.to_period('Q').astype(str)
+            df_hist['Semestre'] = np.where(
+                df_hist['Date'].dt.quarter <= 2,
+                df_hist['Date'].dt.year.astype(str) + "-H1",
+                df_hist['Date'].dt.year.astype(str) + "-H2"
+            )
+        else:
+            df_hist = pd.DataFrame(columns=['Date', 'Volume', 'Trimestre', 'Semestre'])
+
+        # C) Ejecutar la suma según la selección
         if agrupacion_temporal == "Trimestral":
+            # Agrupar Forecast
             df_plot = df_visual.groupby('Trimestre', as_index=False)[['Estadistico', 'Consenso']].sum()
             df_plot.rename(columns={'Trimestre': 'Periodo'}, inplace=True)
             x_axis = df_plot['Periodo']
+            # Agrupar Histórico
+            if not df_hist.empty:
+                df_hist_plot = df_hist.groupby('Trimestre', as_index=False)['Volume'].sum()
+                df_hist_plot.rename(columns={'Trimestre': 'Periodo'}, inplace=True)
+                x_axis_hist = df_hist_plot['Periodo']
+                
         elif agrupacion_temporal == "Semestral":
+            # Agrupar Forecast
             df_plot = df_visual.groupby('Semestre', as_index=False)[['Estadistico', 'Consenso']].sum()
             df_plot.rename(columns={'Semestre': 'Periodo'}, inplace=True)
             x_axis = df_plot['Periodo']
+            # Agrupar Histórico
+            if not df_hist.empty:
+                df_hist_plot = df_hist.groupby('Semestre', as_index=False)['Volume'].sum()
+                df_hist_plot.rename(columns={'Semestre': 'Periodo'}, inplace=True)
+                x_axis_hist = df_hist_plot['Periodo']
+                
         else:
+            # Mensual (Base)
             df_plot = df_visual.copy()
             df_plot['Periodo'] = df_plot['Date'].dt.strftime('%Y-%m')
             x_axis = df_plot['Periodo']
+            
+            if not df_hist.empty:
+                df_hist_plot = df_hist.copy()
+                df_hist_plot['Periodo'] = df_hist_plot['Date'].dt.strftime('%Y-%m')
+                x_axis_hist = df_hist_plot['Periodo']
 
-# --- 3. GRÁFICA DINÁMICA ---
+        # --- 3. GRÁFICA DINÁMICA ---
         fig_demanda = go.Figure()
         
-        # Histórico Real (Solo se muestra en Mensual para no distorsionar)
-        if agrupacion_temporal == "Mensual (Base)" and not serie_real.empty:
+        # Añadir Histórico Real (Ahora se adapta al trimestre/semestre elegido)
+        if not df_hist.empty:
             fig_demanda.add_trace(go.Scatter(
-                x=serie_real.index.strftime('%Y-%m'),  # <-- Eje X corregido (fechas del pasado)
-                y=serie_real.values,                   # <-- Eje Y corregido
-                mode='lines+markers', name=tr('Histórico Real', 'Actual History'), 
+                x=x_axis_hist, 
+                y=df_hist_plot['Volume'], 
+                mode='lines+markers', 
+                name=tr('Histórico Real', 'Actual History'), 
                 line=dict(color='#A0B2C6', width=2)
             ))
             
@@ -2646,7 +2679,9 @@ if modulo_activo == t["tab1"]:
             legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
         )
         st.plotly_chart(fig_demanda, use_container_width=True)
+
         
+   
         col1, col2 = st.columns([2, 1])
         with col1:
             st.markdown(f"#### {tr('Tabla Editable / Editar Consenso', 'Editable Table / Edit Consensus')}")
