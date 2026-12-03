@@ -2578,12 +2578,73 @@ if modulo_activo == t["tab1"]:
                 f"(WAPE Backtest: Holt-Winters `{info_m['WAPE_HW']}%` | Damped WMA `{info_m['WAPE_WMA']}%` | Croston TSB `{info_m['WAPE_Croston']}%`)"
             )
 
-        df_chart = pd.DataFrame({
-            tr('Histórico Real', 'Actual History'): serie_real,
-            f"{tr('Estadístico', 'Statistical')} ({modelo_fcst_sel})": df_comparativo['Estadistico'],
-            tr('Forecast Consenso', 'Consensus Forecast'): df_comparativo['Consenso']
-        })
-        st.line_chart(df_chart, color=["#A0B2C6", "#888888", "#1E3E5B"], height=350, use_container_width=True)
+# --- 1. SELECTOR DE AGRUPACIÓN TEMPORAL (SOLO VISUAL) ---
+        st.markdown("---")
+        agrupacion_temporal = st.radio(
+            tr("🔎 Granularidad de Visualización:", "🔎 Visualization Granularity:"),
+            options=["Mensual (Base)", "Trimestral", "Semestral"],
+            horizontal=True
+        )
+
+        # --- 2. LÓGICA DE AGRUPACIÓN SOBRE df_comparativo ---
+        import numpy as np
+        import plotly.graph_objects as go
+        
+        df_visual = df_comparativo.copy().reset_index()
+        
+        # Crear etiquetas temporales
+        df_visual['Trimestre'] = df_visual['Date'].dt.to_period('Q').astype(str)
+        df_visual['Semestre'] = np.where(
+            df_visual['Date'].dt.quarter <= 2,
+            df_visual['Date'].dt.year.astype(str) + "-H1",
+            df_visual['Date'].dt.year.astype(str) + "-H2"
+        )
+
+        # Agrupar matemáticamente según selección
+        if agrupacion_temporal == "Trimestral":
+            df_plot = df_visual.groupby('Trimestre', as_index=False)[['Estadistico', 'Consenso']].sum()
+            df_plot.rename(columns={'Trimestre': 'Periodo'}, inplace=True)
+            x_axis = df_plot['Periodo']
+        elif agrupacion_temporal == "Semestral":
+            df_plot = df_visual.groupby('Semestre', as_index=False)[['Estadistico', 'Consenso']].sum()
+            df_plot.rename(columns={'Semestre': 'Periodo'}, inplace=True)
+            x_axis = df_plot['Periodo']
+        else:
+            df_plot = df_visual.copy()
+            df_plot['Periodo'] = df_plot['Date'].dt.strftime('%Y-%m')
+            x_axis = df_plot['Periodo']
+
+        # --- 3. GRÁFICA DINÁMICA ---
+        fig_demanda = go.Figure()
+        
+        # Histórico Real (Solo se muestra en Mensual para no distorsionar)
+        if agrupacion_temporal == "Mensual (Base)" and not df_grouped.empty:
+            fig_demanda.add_trace(go.Scatter(
+                x=x_axis, y=serie_real, 
+                mode='lines+markers', name=tr('Histórico Real', 'Actual History'), 
+                line=dict(color='#A0B2C6', width=2)
+            ))
+            
+        fig_demanda.add_trace(go.Scatter(
+            x=x_axis, y=df_plot['Estadistico'], 
+            mode='lines', name=f"{tr('Estadístico', 'Statistical')} ({modelo_fcst_sel})", 
+            line=dict(color='gray', width=2, dash='dot')
+        ))
+        
+        fig_demanda.add_trace(go.Scatter(
+            x=x_axis, y=df_plot['Consenso'], 
+            mode='lines+markers', name=tr('Forecast Consenso', 'Consensus Forecast'), 
+            line=dict(color='#1E3E5B', width=4)
+        ))
+        
+        fig_demanda.update_layout(
+            paper_bgcolor='rgba(0,0,0,0)',
+            plot_bgcolor='rgba(0,0,0,0)',
+            hovermode="x unified", 
+            margin=dict(l=0, r=0, t=30, b=0),
+            legend=dict(orientation="h", yanchor="bottom", y=1.02, xanchor="right", x=1)
+        )
+        st.plotly_chart(fig_demanda, use_container_width=True)
         
         col1, col2 = st.columns([2, 1])
         with col1:
