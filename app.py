@@ -664,6 +664,10 @@ if not st.session_state.get("acceso_registrado", False):
     st.session_state["acceso_registrado"] = True
 
 with st.sidebar:
+    st.image("logoorion.png", use_container_width=True)
+    
+    st.divider()
+    
     st.session_state['lang'] = st.selectbox(
         TEXTS[st.session_state['lang']]["sidebar_lang"],
         LANGUAGES,
