@@ -2614,13 +2614,14 @@ if modulo_activo == t["tab1"]:
             df_plot['Periodo'] = df_plot['Date'].dt.strftime('%Y-%m')
             x_axis = df_plot['Periodo']
 
-        # --- 3. GRÁFICA DINÁMICA ---
+# --- 3. GRÁFICA DINÁMICA ---
         fig_demanda = go.Figure()
         
         # Histórico Real (Solo se muestra en Mensual para no distorsionar)
         if agrupacion_temporal == "Mensual (Base)" and not serie_real.empty:
             fig_demanda.add_trace(go.Scatter(
-                x=x_axis, y=serie_real, 
+                x=serie_real.index.strftime('%Y-%m'),  # <-- Eje X corregido (fechas del pasado)
+                y=serie_real.values,                   # <-- Eje Y corregido
                 mode='lines+markers', name=tr('Histórico Real', 'Actual History'), 
                 line=dict(color='#A0B2C6', width=2)
             ))
